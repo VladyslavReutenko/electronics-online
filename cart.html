@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Ваш кошик покупок.">
+    <title>Кошик | Електроніка онлайн</title>
+    <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="logo" href="index.html">⚡ Електроніка онлайн</a>
+        <button class="nav-toggle" aria-label="Відкрити меню" aria-expanded="false">☰</button>
+        <nav class="main-nav" aria-label="Головна навігація">
+            <a href="index.html">Головна</a>
+            <a href="catalog.html">Каталог товарів</a>
+            <a href="about.html">Про нас</a>
+            <a href="contacts.html">Контакти</a>
+            <a href="cart.html" class="cart-link active">🛒 Кошик (<span class="cart-count">0</span>)</a>
+        </nav>
+    </div>
+</header>
+<main>
+
+    <section class="section">
+        <div class="container narrow-lg">
+            <h1>Кошик</h1>
+            <div id="cart-body"></div>
+            <div id="checkout" hidden>
+                <h2>Оформлення замовлення</h2>
+                <form id="order-form" novalidate>
+                    <label for="cname">Ім'я</label>
+                    <input type="text" id="cname" required minlength="2" autocomplete="name">
+                    <label for="cphone">Телефон</label>
+                    <input type="tel" id="cphone" required pattern="[+0-9 \(\)\-]{10,18}" autocomplete="tel" placeholder="+380 XX XXX XX XX">
+                    <button type="submit" class="btn">Підтвердити замовлення</button>
+                    <p id="order-msg" role="status" aria-live="polite"></p>
+                </form>
+            </div>
+        </div>
+    </section></main>
+<footer class="site-footer">
+    <div class="container footer-inner">
+        <p>&copy; 2026 Електроніка онлайн. Усі права захищено.</p>
+        <p><a href="catalog.html">Каталог</a> · <a href="about.html">Про нас</a> · <a href="contacts.html">Контакти</a></p>
+    </div>
+</footer>
+<script src="products.js"></script>
+<script src="app.js"></script>
+<script>
+    const body = document.getElementById('cart-body'), checkout = document.getElementById('checkout');
+    function renderCart() {
+        const cart = getCart(), ids = Object.keys(cart).filter(id => PRODUCTS.some(p => p.id == id));
+        if (!ids.length) { body.innerHTML = '<p class="muted">Кошик порожній. <a href="catalog.html">Перейти до каталогу</a></p>'; checkout.hidden = true; return; }
+        let total = 0;
+        const rows = ids.map(id => {
+            const p = PRODUCTS.find(x => x.id == id), qty = cart[id], sum = p.price * qty; total += sum;
+            return `<tr><td data-label="Товар"><img src="images/${p.image}.svg" alt="" width="56" height="56"> ${p.name}</td>
+                <td data-label="Ціна">${formatPrice(p.price)}</td>
+                <td data-label="Кількість"><button class="qty" data-act="dec" data-id="${id}" aria-label="Менше">−</button> ${qty}
+                    <button class="qty" data-act="inc" data-id="${id}" aria-label="Більше">+</button></td>
+                <td data-label="Сума">${formatPrice(sum)}</td>
+                <td><button class="remove" data-act="del" data-id="${id}" aria-label="Видалити">✕</button></td></tr>`;
+        }).join('');
+        body.innerHTML = `<table class="cart-table"><thead><tr><th>Товар</th><th>Ціна</th><th>Кількість</th><th>Сума</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+            <p class="total">Разом: <strong id="total">${formatPrice(total)}</strong></p>`;
+        checkout.hidden = false;
+    }
+    body.addEventListener('click', e => {
+        const b = e.target.closest('[data-act]'); if (!b) return;
+        const cart = getCart(), id = b.dataset.id;
+        if (b.dataset.act === 'inc') cart[id]++;
+        if (b.dataset.act === 'dec') cart[id] = Math.max(1, cart[id] - 1);
+        if (b.dataset.act === 'del') delete cart[id];
+        saveCart(cart); renderCart();
+    });
+    document.getElementById('order-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const f = e.target, msg = document.getElementById('order-msg'); msg.className = '';
+        if (!f.checkValidity()) { msg.textContent = 'Заповніть ім\'я та правильний телефон.'; msg.className = 'error'; f.reportValidity(); return; }
+        saveCart({}); renderCart(); checkout.hidden = true;
+        body.innerHTML = '<p class="success big">Дякуємо, ' + f.cname.value.trim() + '! Замовлення прийнято. Ми зателефонуємо для підтвердження.</p>';
+    });
+    renderCart();
+</script>
+</body>
+</html>
